@@ -289,6 +289,30 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.ip_address_type == null || (contains(["Public", "Private", "None"], v.ip_address_type))
+      )
+    ])
+    error_message = "must be one of: Public, Private, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        contains(["Linux", "Windows"], v.os_type)
+      )
+    ])
+    error_message = "must be one of: Linux, Windows"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         v.image_registry_credential == null || alltrue([for item in v.image_registry_credential : (length(item.server) > 0)])
       )
     ])
@@ -313,6 +337,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         v.zones == null || (alltrue([for x in v.zones : length(x) > 0]))
       )
     ])
@@ -325,6 +357,38 @@ EOT
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.sku == null || (contains(["Confidential", "Dedicated", "NotSpecified", "Standard"], v.sku))
+      )
+    ])
+    error_message = "must be one of: Confidential, Dedicated, NotSpecified, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.restart_policy == null || (contains(["Always", "Never", "OnFailure"], v.restart_policy))
+      )
+    ])
+    error_message = "must be one of: Always, Never, OnFailure"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.dns_name_label_reuse_policy == null || (contains(["Noreuse", "ResourceGroupReuse", "SubscriptionReuse", "TenantReuse", "Unsecure"], v.dns_name_label_reuse_policy))
+      )
+    ])
+    error_message = "must be one of: Noreuse, ResourceGroupReuse, SubscriptionReuse, TenantReuse, Unsecure"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.exposed_port == null || alltrue([for item in v.exposed_port : (item.protocol == null || (contains(["TCP", "UDP"], item.protocol)))])
+      )
+    ])
+    error_message = "must be one of: TCP, UDP"
   }
   validation {
     condition = alltrue([
@@ -425,6 +489,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        alltrue([for item in v.container : (item.ports == null || alltrue([for item in item.ports : (item.protocol == null || (contains(["TCP", "UDP"], item.protocol)))]))])
+      )
+    ])
+    error_message = "must be one of: TCP, UDP"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         alltrue([for item in v.container : (item.commands == null || (alltrue([for x in item.commands : length(x) > 0])))])
       )
     ])
@@ -481,10 +553,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        alltrue([for item in v.container : (item.liveness_probe == null || (item.liveness_probe.http_get == null || alltrue([for item in item.liveness_probe.http_get : (item.scheme == null || (contains(["http", "https"], item.scheme)))])))])
+      )
+    ])
+    error_message = "must be one of: http, https"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         alltrue([for item in v.container : (item.readiness_probe == null || (item.readiness_probe.http_get == null || alltrue([for item in item.readiness_probe.http_get : (item.path == null || (length(item.path) > 0))])))])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        alltrue([for item in v.container : (item.readiness_probe == null || (item.readiness_probe.http_get == null || alltrue([for item in item.readiness_probe.http_get : (item.scheme == null || (contains(["http", "https"], item.scheme)))])))])
+      )
+    ])
+    error_message = "must be one of: http, https"
   }
   validation {
     condition = alltrue([
@@ -505,6 +593,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        v.diagnostics == null || (v.diagnostics.log_analytics.log_type == null || (contains(["ContainerInsights", "ContainerInstanceLogs"], v.diagnostics.log_analytics.log_type)))
+      )
+    ])
+    error_message = "must be one of: ContainerInsights, ContainerInstanceLogs"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         v.dns_config == null || (v.dns_config.search_domains == null || (alltrue([for x in v.dns_config.search_domains : length(x) > 0])))
       )
     ])
@@ -518,6 +614,14 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 33 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.priority == null || (contains(["Regular", "Spot"], v.priority))
+      )
+    ])
+    error_message = "must be one of: Regular, Spot"
+  }
+  # Note: 20 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

@@ -276,6 +276,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -311,7 +319,7 @@ EOT
         v.ip_address_type == null || (contains(["Public", "Private", "None"], v.ip_address_type))
       )
     ])
-    error_message = "must be one of: Public, Private, None"
+    error_message = "must be one of: \"Public\", \"Private\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -319,7 +327,7 @@ EOT
         contains(["Linux", "Windows"], v.os_type)
       )
     ])
-    error_message = "must be one of: Linux, Windows"
+    error_message = "must be one of: \"Linux\", \"Windows\""
   }
   validation {
     condition = alltrue([
@@ -328,6 +336,14 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.image_registry_credential == null || alltrue([for item in v.image_registry_credential : (item.user_assigned_identity_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.user_assigned_identity_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -351,7 +367,23 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
+        v.subnet_ids == null || (alltrue([for x in v.subnet_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -375,7 +407,7 @@ EOT
         v.sku == null || (contains(["Confidential", "Dedicated", "NotSpecified", "Standard"], v.sku))
       )
     ])
-    error_message = "must be one of: Confidential, Dedicated, NotSpecified, Standard"
+    error_message = "must be one of: \"Confidential\", \"Dedicated\", \"NotSpecified\", \"Standard\""
   }
   validation {
     condition = alltrue([
@@ -383,7 +415,7 @@ EOT
         v.restart_policy == null || (contains(["Always", "Never", "OnFailure"], v.restart_policy))
       )
     ])
-    error_message = "must be one of: Always, Never, OnFailure"
+    error_message = "must be one of: \"Always\", \"Never\", \"OnFailure\""
   }
   validation {
     condition = alltrue([
@@ -391,7 +423,7 @@ EOT
         v.dns_name_label_reuse_policy == null || (contains(["Noreuse", "ResourceGroupReuse", "SubscriptionReuse", "TenantReuse", "Unsecure"], v.dns_name_label_reuse_policy))
       )
     ])
-    error_message = "must be one of: Noreuse, ResourceGroupReuse, SubscriptionReuse, TenantReuse, Unsecure"
+    error_message = "must be one of: \"Noreuse\", \"ResourceGroupReuse\", \"SubscriptionReuse\", \"TenantReuse\", \"Unsecure\""
   }
   validation {
     condition = alltrue([
@@ -399,7 +431,7 @@ EOT
         v.exposed_port == null || alltrue([for item in v.exposed_port : (item.protocol == null || (contains(["TCP", "UDP"], item.protocol)))])
       )
     ])
-    error_message = "must be one of: TCP, UDP"
+    error_message = "must be one of: \"TCP\", \"UDP\""
   }
   validation {
     condition = alltrue([
@@ -503,7 +535,7 @@ EOT
         alltrue([for item in v.container : (item.ports == null || alltrue([for item in item.ports : (item.protocol == null || (contains(["TCP", "UDP"], item.protocol)))]))])
       )
     ])
-    error_message = "must be one of: TCP, UDP"
+    error_message = "must be one of: \"TCP\", \"UDP\""
   }
   validation {
     condition = alltrue([
@@ -567,7 +599,7 @@ EOT
         alltrue([for item in v.container : (item.liveness_probe == null || (item.liveness_probe.http_get == null || alltrue([for item in item.liveness_probe.http_get : (item.scheme == null || (contains(["http", "https"], item.scheme)))])))])
       )
     ])
-    error_message = "must be one of: http, https"
+    error_message = "must be one of: \"http\", \"https\""
   }
   validation {
     condition = alltrue([
@@ -583,7 +615,7 @@ EOT
         alltrue([for item in v.container : (item.readiness_probe == null || (item.readiness_probe.http_get == null || alltrue([for item in item.readiness_probe.http_get : (item.scheme == null || (contains(["http", "https"], item.scheme)))])))])
       )
     ])
-    error_message = "must be one of: http, https"
+    error_message = "must be one of: \"http\", \"https\""
   }
   validation {
     condition = alltrue([
@@ -607,7 +639,7 @@ EOT
         v.diagnostics == null || (v.diagnostics.log_analytics.log_type == null || (contains(["ContainerInsights", "ContainerInstanceLogs"], v.diagnostics.log_analytics.log_type)))
       )
     ])
-    error_message = "must be one of: ContainerInsights, ContainerInstanceLogs"
+    error_message = "must be one of: \"ContainerInsights\", \"ContainerInstanceLogs\""
   }
   validation {
     condition = alltrue([
@@ -628,11 +660,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_groups : (
+        v.key_vault_user_assigned_identity_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.key_vault_user_assigned_identity_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_groups : (
         v.priority == null || (contains(["Regular", "Spot"], v.priority))
       )
     ])
-    error_message = "must be one of: Regular, Spot"
+    error_message = "must be one of: \"Regular\", \"Spot\""
   }
-  # Note: 20 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
